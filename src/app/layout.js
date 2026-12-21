@@ -7,6 +7,7 @@ import Header from "@/components/Header/Header";
 import Provider from "@/layout/Provider";
 import { getCategories, getCopyright, getMenus, getSiteLogo, getTopBar } from "@/utils/actions";
 import MessengerButton from "@/components/shared/MessengerButton";
+import MaintenanceGate from "@/components/shared/MaintenanceGate";
 import { GoogleTagManager } from '@next/third-parties/google';
 
 // Import DM Sans
@@ -62,6 +63,7 @@ export default async function RootLayout({ children }) {
           {children}
           <Footer copyright={copyright} />
         </Provider>
+        <MaintenanceGate />
         <Toaster position="top-right" />
         <MessengerButton />
 

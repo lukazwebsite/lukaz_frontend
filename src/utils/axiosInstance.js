@@ -26,6 +26,22 @@ axiosInstance.interceptors.request.use(
   (error) => Promise.reject(error)
 );
 
+// The admin switched the website off: a request the backend refused for that
+// reason makes the "we are closed" message appear at once (MaintenanceGate).
+axiosInstance.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    if (
+      typeof window !== "undefined" &&
+      error?.response?.status === 503 &&
+      error?.response?.data?.maintenance
+    ) {
+      window.dispatchEvent(new Event("site-status-refresh"));
+    }
+    return Promise.reject(error);
+  }
+);
+
 export default axiosInstance;
 
 

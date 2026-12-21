@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import React, { useContext, useState, useEffect } from "react";
 import toast from "react-hot-toast";
+import { hasDiscount } from "@/utils/hasDiscount";
 
 const SHOP_GRID_SIZES =
   "(max-width: 767px) 50vw, (max-width: 1024px) 33vw, (max-width: 1280px) 25vw, 20vw";
@@ -100,12 +101,12 @@ export default function ProductCardShopPage({ product }) {
           )}
         </Link>
 
-        {product?.regular_price && product?.discount_type == 1 && (
+        {hasDiscount(product) && product?.discount_type == 1 && (
           <span className="absolute top-5 left-2 sm:left-4 bg-[#3A9E75] text-white px-3 py-1 rounded-full text-xs font-medium shadow-sm">
             -{Math.floor(100 / product?.regular_price * product?.discount)}%
           </span>
         )}
-        {product?.regular_price && product?.discount_type != 1 && (
+        {hasDiscount(product) && product?.discount_type != 1 && (
           <span className="absolute top-4 left-2 sm:left-4 bg-[#3A9E75] text-white px-3 py-1 rounded-full text-xs font-medium shadow-sm">
             -{product?.discount}
           </span>
@@ -135,7 +136,7 @@ export default function ProductCardShopPage({ product }) {
         </Link>
         <Link href={`/product/${product?.slug}`} prefetch={false} className="text-md font-semibold text-gray-800 mb-2">
           <div className="flex flex-wrap gap-x-3 gap-y-0.5 items-center mt-1">
-            {product?.regular_price && (
+            {hasDiscount(product) && (
               <p className="text-sm font-bold text-gray-900 line-through">Tk. {product?.regular_price}</p>
             )}
             <p className="text-sm font-bold text-[#3A9E75]">Tk. {product?.current_price}</p>

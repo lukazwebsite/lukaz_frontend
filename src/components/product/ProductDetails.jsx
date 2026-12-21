@@ -26,6 +26,7 @@ import Image from "next/image"
 import ShipingTimeLine from "./ShipingTimeLine"
 import payIcon from "@/assets/payment/all_pay_icon.png"
 import { pushToDataLayer, getProductPrice, getItemVariant } from "@/utils/gtm"
+import { hasDiscount } from "@/utils/hasDiscount";
 
 
 
@@ -333,14 +334,14 @@ export default function ProductDetails({ product }) {
                     </div>
                 </div>
                 <div className="flex items-center gap-3 mb-6">
-                    {product?.product?.regular_price && (
+                    {hasDiscount(product?.product) && (
                         <>
                             <span className="text-xl md:text-2xl  lg:text-3xl font-semibold text-gray-500 line-through">Tk {product?.product?.regular_price}</span>
 
                         </>
                     )}
                     <span className="text-xl md:text-2xl  lg:text-3xl font-bold text-gray-900">Tk {product?.product?.current_price}</span>
-                    {product?.product?.regular_price && (
+                    {hasDiscount(product?.product) && (
                         <>
                             {/* <span className="text-xl text-gray-500 line-through">৳ {product?.product?.regular_price}</span> */}
                             <span className="bg-[#3A9E75] text-white text-sm font-medium px-2 py-1 rounded">
@@ -462,14 +463,14 @@ export default function ProductDetails({ product }) {
                             </div>
                         </div>
                         <div className="hidden md:flex items-center gap-3 mb-4">
-                            {product?.product?.regular_price && (
+                            {hasDiscount(product?.product) && (
                                 <>
                                     <span className="text-xl md:text-2xl  lg:text-3xl font-semibold text-gray-500 line-through">Tk {product?.product?.regular_price}</span>
 
                                 </>
                             )}
                             <span className="text-xl md:text-2xl  lg:text-3xl font-bold text-gray-900">Tk {product?.product?.current_price}</span>
-                            {product?.product?.regular_price && (
+                            {hasDiscount(product?.product) && (
                                 <>
 
                                     <span className="bg-[#3A9E75] text-white text-sm font-medium px-2 py-1 rounded">
@@ -782,7 +783,7 @@ const ProductCard = ({ product }) => {
                     <span className="font-bold text-gray-900">
                         ${product?.current_price}
                     </span>
-                    {product?.regular_price && (
+                    {hasDiscount(product) && (
                         <span className="text-sm text-gray-500 line-through">
                             ${product?.regular_price}
                         </span>

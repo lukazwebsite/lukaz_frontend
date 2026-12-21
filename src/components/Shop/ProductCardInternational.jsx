@@ -7,6 +7,7 @@ import { Heart } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import toast from "react-hot-toast";
+import { hasDiscount } from "@/utils/hasDiscount";
 
 // color_galleries is stored as a JSON string in the DB; parse safely
 function firstGalleryImage(raw) {
@@ -122,12 +123,12 @@ export default function ProductCardInternational({ product }) {
         </Link>
 
         {/* Discount badge */}
-        {product?.regular_price && product?.discount_type == 1 && (
+        {hasDiscount(product) && product?.discount_type == 1 && (
           <span className="absolute top-5 left-2 sm:left-4 bg-black text-white px-3 py-1 rounded-full text-xs font-medium shadow-sm">
             -{Math.floor((100 / product.regular_price) * product.discount)}%
           </span>
         )}
-        {product?.regular_price && product?.discount_type != 1 && (
+        {hasDiscount(product) && product?.discount_type != 1 && (
           <span className="absolute top-4 left-2 sm:left-4 bg-black text-white px-3 py-1 rounded-full text-xs font-medium shadow-sm">
             -{product.discount}
           </span>
@@ -168,7 +169,7 @@ export default function ProductCardInternational({ product }) {
           className="text-md font-semibold text-gray-800 mb-2"
         >
           <div className="flex flex-wrap gap-x-3 gap-y-0.5 items-center mt-1">
-            {product?.regular_price && (
+            {hasDiscount(product) && (
               <p className="text-sm font-bold text-gray-900 line-through">
                 Tk. {product.regular_price}
               </p>

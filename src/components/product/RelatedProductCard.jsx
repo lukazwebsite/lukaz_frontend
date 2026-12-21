@@ -7,6 +7,7 @@ import { Heart } from "lucide-react";
 import toast from "react-hot-toast";
 import Link from "next/link";
 import Image from "next/image";
+import { hasDiscount } from "@/utils/hasDiscount";
 
 export const RelatedProductCard = ({ product }) => {
   const { state, dispatch } = useContext(WishListContext);
@@ -53,7 +54,7 @@ export const RelatedProductCard = ({ product }) => {
             className="rounded-t-sm"
           />
         </Link>
-        {(product?.regular_price && product?.discount_type == 1) && (
+        {(hasDiscount(product) && product?.discount_type == 1) && (
 
 
           <span className="absolute top-5 left-2 sm:left-4 bg-[#3A9E75] text-white px-3 py-1 rounded-full text-xs font-medium shadow-sm">
@@ -64,7 +65,7 @@ export const RelatedProductCard = ({ product }) => {
         }
 
 
-        {(product?.regular_price && product?.discount_type != 1) && (
+        {(hasDiscount(product) && product?.discount_type != 1) && (
 
           <span className="absolute top-4 left-2 sm:left-4 bg-[#3A9E75] text-white px-3 py-1 rounded-full text-xs font-medium shadow-sm">
             -{product?.discount}
@@ -110,7 +111,7 @@ export const RelatedProductCard = ({ product }) => {
           className="text-md font-semibold text-gray-800 mb-2"
         >
           <div className="flex flex-wrap gap-x-3 gap-y-0.5 items-center mt-1">
-            {product?.regular_price && (<p className="text-sm font-bold text-gray-900 line-through">
+            {hasDiscount(product) && (<p className="text-sm font-bold text-gray-900 line-through">
               Tk. {product?.regular_price}
             </p>)}
             <p className="text-sm font-bold text-[#3A9E75]">
