@@ -663,17 +663,6 @@ export default function ProductDetails({ product }) {
 
                         <img src={payIcon.src} alt="Payment Methods" className="h-12 sm:h-16 w-auto max-w-full object-contain" />
                     </div>
-                    {/* Features */}
-                    <div>
-                        <p className="text-md font-medium text-[#3A9E75] mb-2">Estimated days: {product?.product?.pre_order_days}</p>
-                        <h3 className="text-md font-medium text-gray-900 mb-3">Important Notes</h3>
-                        <div
-                            className="text-sm text-gray-600"
-                            dangerouslySetInnerHTML={{ __html: product?.product?.pre_order_notes || "" }}
-                        />
-
-
-                    </div>
                 </div>
             </div>
 
