@@ -58,7 +58,8 @@ export default function ProductDetails({ product }) {
     const [zoomStyle, setZoomStyle] = useState({ transform: "scale(1)", transformOrigin: "center center" })
     const [isZooming, setIsZooming] = useState(false)
     const [currentImageIndex, setCurrentImageIndex] = useState(0)
-    const [selectedAddonIds, setSelectedAddonIds] = useState([])
+    // Add-on products ticked on this page: { product_id: variantKey }
+    const [addonPicks, setAddonPicks] = useState({})
     const [isChartOpen, setIsChartOpen] = useState(false)
 
     // Uploaded product video (Media page in the admin), shown after the gallery pictures.
@@ -81,7 +82,7 @@ export default function ProductDetails({ product }) {
         }
         setSelectedColourGalleries(withVideo([product?.color_thumbnails, ...galleriesArray]))
         setCurrentImageIndex(0)
-        setSelectedAddonIds([])
+        setAddonPicks({})
         // const calculate_total_stock = product?.additionals.reduce((total, item) => total + (item.stocks_sum_stock), 0)
         const calculate_total_stock = product?.additionals?.reduce(
             (total, item) => total + Math.max(0, item.stocks_sum_stock ?? 0),
@@ -164,20 +165,49 @@ export default function ProductDetails({ product }) {
         return false;
     }
 
-    const toggleAddon = (id) => {
-        setSelectedAddonIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]))
+    const pickAddon = (productId, variantKey) => {
+        setAddonPicks((prev) => {
+            const next = { ...prev }
+            if (variantKey) next[productId] = variantKey
+            else delete next[productId]
+            return next
+        })
     }
 
-    // Ticked add-ons as cart lines: one for each product bought.
-    const chosenAddons = () =>
-        (product?.addons || [])
-            .filter((a) => selectedAddonIds.includes(a.id))
-            .map((a) => ({ id: a.id, name: a.name, price: a.price, image: a.image, quantity }))
+    // Ticked add-on products as normal cart lines (their own price and stock), same quantity as the main product.
+    const addonCartItems = () =>
+        (product?.addon_products || [])
+            .map((a) => {
+                const variant = a.variants.find((v) => v.key === addonPicks[a.product_id])
+                if (!variant || variant.stock < quantity) return null
+
+                const colour = a.colours.find((c) => c.color === variant.color) || a.colours[0]
+                if (!colour) return null
+
+                return {
+                    id: crypto.randomUUID(),
+                    productData: { ...colour, product: a.product, additionals: a.additionals },
+                    quantity,
+                    selectedSize: variant.size,
+                    selectedColor: variant.color || colour.color,
+                    selectedColourSlug: colour.slug,
+                    selectedItemImage: colour.color_icon_small,
+                    partial: a.product?.partial_amount ?? 0,
+                    preOrder: false,
+                }
+            })
+            .filter(Boolean)
+
+    const addAddonsToCart = () => {
+        const extra = addonCartItems()
+        extra.forEach((payload) => dispatch({ type: "ADD_ITEM", payload }))
+        setAddonPicks({})
+        return extra.length
+    }
 
     const handleAddToCart = () => {
 
         const payload = {
-            addons: chosenAddons(),
             productData: product,
             quantity,
             selectedSize,
@@ -190,7 +220,8 @@ export default function ProductDetails({ product }) {
         }
         // console.log("cart payload",payload)
         dispatch({ type: "ADD_ITEM", payload });
-        toast.success(` Added to cart`);
+        const addonCount = addAddonsToCart()
+        toast.success(addonCount ? ` Added to cart with ${addonCount} add-on${addonCount > 1 ? "s" : ""}` : ` Added to cart`);
 
         pushToDataLayer({
             event: "add_to_cart",
@@ -215,7 +246,6 @@ export default function ProductDetails({ product }) {
     // for buy now button
     const handleBuyNow = () => {
         const payload = {
-            addons: chosenAddons(),
             productData: product,
             quantity,
             selectedSize,
@@ -228,6 +258,7 @@ export default function ProductDetails({ product }) {
         }
         // console.log("cart payload",payload)
         dispatch({ type: "ADD_ITEM", payload });
+        addAddonsToCart()
 
         pushToDataLayer({
             event: "add_to_cart_buy",
@@ -632,14 +663,6 @@ export default function ProductDetails({ product }) {
                         </p>
                     </div>
 
-                    {/* Add-ons (socks, cleaner...) for the categories the admin chose */}
-                    <ProductAddons
-                        addons={product?.addons}
-                        selectedIds={selectedAddonIds}
-                        onToggle={toggleAddon}
-                        quantity={quantity}
-                    />
-
                     {/* Quantity  and Stock Status*/}
                     <div>
                         <h3 className="text-sm font-medium text-gray-900 mb-3">Quantity</h3>
@@ -671,6 +694,14 @@ export default function ProductDetails({ product }) {
 
                     </div>
 
+
+                    {/* Add-on products (socks for sneakers...) for the categories the admin chose */}
+                    <ProductAddons
+                        items={product?.addon_products}
+                        picked={addonPicks}
+                        onChange={pickAddon}
+                        quantity={quantity}
+                    />
 
                     {/*order place ad ad to cart*/}
                     <div className=" ">

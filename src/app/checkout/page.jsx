@@ -8,7 +8,7 @@ import Link from "next/link"
 import toast from "react-hot-toast"
 import axiosInstance from "@/utils/axiosInstance"
 import { CartContext } from "@/context/CartContext"
-import { addonsTotal, getImageUrl, hasPreOrder, transformCartItem, variantKey } from "@/utils/helpers"
+import { getImageUrl, hasPreOrder, transformCartItem, variantKey } from "@/utils/helpers"
 import { UserContext } from "@/context/UserContext"
 import { useRouter } from "next/navigation"
 import { findByName, findDistrictName, findThanaNames } from "@/utils/findDistrictName"
@@ -245,8 +245,6 @@ export default function CartCheckoutPage() {
 
     // Calculate Subtotal of Cart Items
     const cartSubtotal = cartItems.reduce((sum, item) => sum + item.price * item.quantity, 0)
-    // Add-ons (socks, cleaner) are priced by the server too; shown here so the total matches.
-    const cartAddonsTotal = cartItems.reduce((sum, item) => sum + addonsTotal(item), 0)
 
     const hasExpressSupport = cartItems.some(item => item.delivery_express_support == 1);
     const expressDeliveryChargeValue = cartItems.reduce((max, item) => Math.max(max, item.delivery_express || 0), 0);
@@ -277,7 +275,7 @@ export default function CartCheckoutPage() {
     const currentShippingCharge = isExpressDelivery ? expressDeliveryChargeValue : shippingCharge;
 
     // Calculate Grand Total
-    let grandTotal = cartSubtotal + cartAddonsTotal + currentShippingCharge - discountAmount
+    let grandTotal = cartSubtotal + currentShippingCharge - discountAmount
 
     // if(isPreOrderItemInCart==1){
     // grandTotal = grandTotal + expressDeliveryCharge
@@ -399,8 +397,6 @@ export default function CartCheckoutPage() {
                     discount_amount: item?.discount,
                     quantity: item?.quantity,
                     partial: item?.partial_amount || 0,
-                    // one of each add-on for every product bought; the server takes price and stock from its own data
-                    addons: (item?.addons || []).map((addon) => ({ id: addon.id, quantity: item?.quantity })),
                 })),
 
                 shipping: {
@@ -657,11 +653,6 @@ export default function CartCheckoutPage() {
                                                         href={`/product/${item?.slug}`}
                                                         className="sm:hidden text-[14px]  font-semibold
                             text-gray-800  leading-5 ">{item.name.slice(0, 25)}</Link>
-                                                    {item?.addons?.length > 0 && (
-                                                        <p className="text-[12px] text-[#3A9E75] leading-4">
-                                                            {item.addons.map((addon) => `+ ${addon.name} x${item.quantity} (${(addon.price * item.quantity).toFixed(0)}৳)`).join("  ")}
-                                                        </p>
-                                                    )}
 
                                                     <div className="flex flex-col sm:flex-row md:flex-col lg:flex-row
                          justify-between gap-1.5 sm:gap-2 leading-5   ">
@@ -780,12 +771,6 @@ export default function CartCheckoutPage() {
                                 <span>Subtotal:</span>
                                 <span className="font-semibold">{cartSubtotal.toFixed(2)}৳</span>
                             </div>
-                            {cartAddonsTotal > 0 && (
-                                <div className="flex text-sm justify-between text-gray-700">
-                                    <span>Add-ons:</span>
-                                    <span className="font-semibold">{cartAddonsTotal.toFixed(2)}৳</span>
-                                </div>
-                            )}
                             <div className="flex text-sm  justify-between text-gray-700">
                                 <span>Shipping Charge:</span>
                                 <span className="font-semibold">{currentShippingCharge.toFixed(2)}৳</span>

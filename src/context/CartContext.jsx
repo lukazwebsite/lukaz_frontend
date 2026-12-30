@@ -9,14 +9,6 @@ const initialState = {
     // discount: 0,
 };
 
-// Add-ons (socks, cleaner) ticked on the product page travel with their cart line.
-// Buying the same product again adds the new add-ons to the existing line.
-const mergeAddons = (current = [], added = []) => {
-    const byId = new Map();
-    [...current, ...added].forEach((addon) => byId.set(addon.id, addon));
-    return [...byId.values()];
-};
-
 function cartReducer(state, action) {
     switch (action.type) {
         case "ADD_ITEM": {
@@ -34,11 +26,7 @@ function cartReducer(state, action) {
                         item?.productData?.product_id === action.payload?.productData?.product_id &&
                             item?.selectedSize === action.payload?.selectedSize &&
                             item?.selectedColor === action.payload?.selectedColor
-                            ? {
-                                ...item,
-                                quantity: item.quantity + (action.payload?.quantity || 1),
-                                addons: mergeAddons(item.addons, action.payload?.addons),
-                            }
+                            ? { ...item, quantity: item.quantity + (action.payload?.quantity || 1) }
                             : item
                     ),
                 };

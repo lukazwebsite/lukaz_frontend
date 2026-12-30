@@ -77,12 +77,7 @@ export const transformCartItem = (contextItem) => {
     payment_type: productData?.product?.payment_type,
     additionals:productData?.additionals,
     preOrder:preOrder,
-    discount:productData?.product?.discount,
-    addons: contextItem?.addons || []
+    discount:productData?.product?.discount
   };
 };
-
-// Price of the add-ons on one cart line: one of each add-on for every product bought.
-export const addonsTotal = (item) =>
-  (item?.addons || []).reduce((sum, addon) => sum + Number(addon?.price || 0) * Number(item?.quantity || 1), 0);
 

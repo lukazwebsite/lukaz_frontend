@@ -1,55 +1,124 @@
 "use client"
 
+import { useEffect, useState } from "react"
 import { getImageUrl } from "@/utils/helpers"
+import { hasDiscount } from "@/utils/hasDiscount"
 
-// "Add with this product" boxes (socks, cleaner...). Nothing is ticked by default.
-// addons: [{ id, name, price, stock, image, description }]
-// selectedIds: ids the customer ticked; quantity: how many of the product they are buying
-export default function ProductAddons({ addons, selectedIds, onToggle, quantity = 1 }) {
-  if (!addons?.length) return null
+// "Add with this product": the products the admin chose for this category (socks for
+// sneakers...), as small cards that scroll left to right. Nothing is ticked by default.
+//
+// items:    product.addon_products from the API
+// picked:   { [product_id]: variantKey } for the ticked cards
+// onChange: (product_id, variantKey | null) => void
+// quantity: how many of the main product are being bought; each add-on is bought the same number of times
+export default function ProductAddons({ items, picked, onChange, quantity = 1 }) {
+  if (!items?.length) return null
 
   return (
-    <div className="bg-gray-100 p-4 rounded-md">
-      <h3 className="text-sm font-medium text-gray-900 mb-1">ADD WITH THIS PRODUCT</h3>
-      <p className="text-xs text-gray-500 mb-3">Tick to buy together. One for each product you order.</p>
+    <div className="bg-gray-100 p-3 rounded-md">
+      <h3 className="text-sm font-medium text-gray-900">ADD WITH THIS PRODUCT</h3>
+      <p className="text-xs text-gray-500 mb-2">Tick to buy together. Added to the cart with the same quantity.</p>
 
-      <div className="space-y-2">
-        {addons.map((addon) => {
-          const checked = selectedIds.includes(addon.id)
-          const notEnough = quantity > addon.stock
-
-          return (
-            <label
-              key={addon.id}
-              className={`flex items-center gap-3 bg-white border-2 rounded-md p-2 cursor-pointer transition-colors ${
-                checked ? "border-[#3A9E75]" : "border-gray-200 hover:border-gray-300"
-              } ${notEnough ? "opacity-60" : ""}`}
-            >
-              <input
-                type="checkbox"
-                className="w-4 h-4 accent-[#3A9E75]"
-                checked={checked}
-                disabled={notEnough}
-                onChange={() => onToggle(addon.id)}
-              />
-              {addon.image ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={getImageUrl("uploads/addons", addon.image)}
-                  alt={addon.name}
-                  className="w-12 h-12 rounded object-cover shrink-0"
-                />
-              ) : null}
-              <span className="flex-1 min-w-0">
-                <span className="block text-sm font-medium text-gray-900">{addon.name}</span>
-                {addon.description ? <span className="block text-xs text-gray-500">{addon.description}</span> : null}
-                {notEnough ? <span className="block text-xs text-red-600">Only {addon.stock} left</span> : null}
-              </span>
-              <span className="text-sm font-semibold text-[#3A9E75] whitespace-nowrap">+ Tk {addon.price}</span>
-            </label>
-          )
-        })}
+      <div className="flex gap-2 overflow-x-auto snap-x pb-2 -mx-1 px-1">
+        {items.map((item) => (
+          <AddonCard
+            key={item.product_id}
+            item={item}
+            pickedKey={picked?.[item.product_id] || null}
+            quantity={quantity}
+            onChange={onChange}
+          />
+        ))}
       </div>
+    </div>
+  )
+}
+
+const variantLabel = (v) => [v.color, v.size].filter(Boolean).join(" / ") || "Standard"
+
+function AddonCard({ item, pickedKey, quantity, onChange }) {
+  const usable = item.variants.filter((v) => v.stock >= quantity)
+  const [variantKey, setVariantKey] = useState(item.variants[0]?.key)
+
+  // Keep the shown choice on a variant that has enough stock for the quantity bought.
+  const current = item.variants.find((v) => v.key === variantKey)
+  const currentOk = current && current.stock >= quantity
+  const effective = currentOk ? current : usable[0] || current
+  const available = usable.length > 0
+  const checked = Boolean(pickedKey)
+
+  useEffect(() => {
+    // Quantity went up past the stock of the ticked choice: untick it rather than fail at checkout.
+    if (checked) {
+      const ticked = item.variants.find((v) => v.key === pickedKey)
+      if (!ticked || ticked.stock < quantity) onChange(item.product_id, null)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [quantity])
+
+  const colour = item.colours.find((c) => c.color === effective?.color) || item.colours[0]
+  const maxStock = Math.max(0, ...item.variants.map((v) => v.stock))
+
+  const toggle = () => {
+    if (!available) return
+    onChange(item.product_id, checked ? null : effective.key)
+  }
+
+  const chooseVariant = (key) => {
+    setVariantKey(key)
+    if (checked) onChange(item.product_id, key)
+  }
+
+  return (
+    <div
+      className={`snap-start shrink-0 w-32 sm:w-36 bg-white border-2 rounded-md p-2 flex flex-col gap-1 transition-colors ${
+        checked ? "border-[#3A9E75]" : "border-gray-200"
+      } ${available ? "" : "opacity-60"}`}
+    >
+      <button type="button" onClick={toggle} disabled={!available} className="block text-left cursor-pointer disabled:cursor-not-allowed">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={getImageUrl("products", colour?.color_thumbnails_small || colour?.color_thumbnails)}
+          alt={item.name}
+          className="w-full aspect-square rounded object-cover bg-gray-50"
+          loading="lazy"
+        />
+        <span className="block text-xs font-medium text-gray-900 mt-1 line-clamp-2 min-h-8">{item.name}</span>
+      </button>
+
+      <div className="text-xs">
+        <span className="font-semibold text-[#3A9E75]">Tk {item.current_price}</span>
+        {hasDiscount(item) && <span className="ml-1 text-gray-400 line-through">{item.regular_price}</span>}
+      </div>
+
+      {item.variants.length > 1 ? (
+        <select
+          value={effective?.key}
+          onChange={(e) => chooseVariant(e.target.value)}
+          className="w-full text-xs border border-gray-300 rounded px-1 py-1 bg-white"
+          aria-label={`${item.name} option`}
+        >
+          {item.variants.map((v) => (
+            <option key={v.key} value={v.key} disabled={v.stock < quantity}>
+              {variantLabel(v)}
+              {v.stock < quantity ? " (low stock)" : ""}
+            </option>
+          ))}
+        </select>
+      ) : (
+        <span className="text-xs text-gray-500">{variantLabel(item.variants[0])}</span>
+      )}
+
+      <button
+        type="button"
+        onClick={toggle}
+        disabled={!available}
+        className={`mt-auto text-xs font-semibold rounded py-1 cursor-pointer disabled:cursor-not-allowed ${
+          checked ? "bg-[#3A9E75] text-white" : "bg-[#ECF5F1] text-[#2f7f5e] hover:bg-[#dcefe7]"
+        }`}
+      >
+        {!available ? `Only ${maxStock} left` : checked ? "✓ Added" : "+ Add"}
+      </button>
     </div>
   )
 }
