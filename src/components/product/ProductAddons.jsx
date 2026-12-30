@@ -71,19 +71,20 @@ function AddonCard({ item, pickedKey, quantity, onChange }) {
 
   return (
     <div
-      className={`snap-start shrink-0 w-32 sm:w-36 bg-white border-2 rounded-md p-2 flex flex-col gap-1 transition-colors ${
+      className={`snap-start shrink-0 w-[7.25rem] sm:w-32 bg-white border-2 rounded-lg p-1.5 flex flex-col gap-1 transition-colors ${
         checked ? "border-[#3A9E75]" : "border-gray-200"
       } ${available ? "" : "opacity-60"}`}
     >
       <button type="button" onClick={toggle} disabled={!available} className="block text-left cursor-pointer disabled:cursor-not-allowed">
+        {/* The full-size picture (not the small thumbnail) so the 3:4 card stays sharp. */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src={getImageUrl("products", colour?.color_thumbnails_small || colour?.color_thumbnails)}
+          src={getImageUrl("products", colour?.color_thumbnails || colour?.color_thumbnails_small)}
           alt={item.name}
-          className="w-full aspect-square rounded object-cover bg-gray-50"
+          className="w-full aspect-[3/4] rounded-md object-cover bg-gray-100"
           loading="lazy"
         />
-        <span className="block text-xs font-medium text-gray-900 mt-1 line-clamp-2 min-h-8">{item.name}</span>
+        <span className="block text-xs font-medium text-gray-900 mt-1.5 line-clamp-2 leading-4 h-8">{item.name}</span>
       </button>
 
       <div className="text-xs">

@@ -53,8 +53,8 @@ export default function ReviewList({ reviews }) {
             </div>
 
             {/* Review Title & Body */}
-            <h4 className="font-semibold text-gray-900 mb-2">{review?.title}</h4>
-            <p className="text-gray-700 text-sm leading-relaxed mb-4">
+            <h4 className="font-semibold text-gray-900 mb-2 break-words">{review?.title}</h4>
+            <p className="text-gray-700 text-sm leading-relaxed mb-4 break-words whitespace-pre-line">
               {review?.review}
             </p>
 
