@@ -1,4 +1,6 @@
 import { formatDate } from '@/utils/formatDate'
+import { CourierInfo, OrderStatusBadge } from './OrderStatusBadge'
+import Link from 'next/link'
 import React from 'react'
 
 export default function OrderListCard({orderList}) {
@@ -22,6 +24,10 @@ export default function OrderListCard({orderList}) {
                 </div>
 
                 <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+                  <div className="flex items-center gap-2">
+                    <span className="text-sm">Order Status:</span>
+                    <OrderStatusBadge name={order?.status_name} />
+                  </div>
                   {/* <span
                     className={`px-3 py-1 rounded-full text-xs font-medium self-start sm:self-auto ${
                       order.status === "Delivered"
@@ -53,6 +59,8 @@ export default function OrderListCard({orderList}) {
                 </div>
               </div>
 
+              <CourierInfo courier={order?.courier} className="mt-2" />
+
               {/* Items */}
               {/* <div className="mb-4 mt-3">
                 <h4 className="font-medium text-gray-700 mb-2">Items:</h4>
@@ -81,9 +89,12 @@ export default function OrderListCard({orderList}) {
 
               {/* View Details - full width on small screens */}
               <div className="mt-4 sm:hidden">
-                <button className="w-full px-4 py-2 bg-[#3A9E75] text-white rounded-md hover:bg-[#338b65] shadow-sm transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#3A9E75]">
+                <Link
+                  href={`/dashboard/order/${order?.order_no}`}
+                  className="block w-full text-center px-4 py-2 bg-[#3A9E75] text-white rounded-md hover:bg-[#338b65] shadow-sm transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#3A9E75]"
+                >
                   View Details
-                </button>
+                </Link>
               </div>
             </div>
           ))}

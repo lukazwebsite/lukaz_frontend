@@ -5,8 +5,8 @@ import { CheckCircle2, Star } from "lucide-react";
 import ReviewListSkeleton from "./ReviewListSkeleton";
 
 export default function ReviewList({ reviews }) {
-  const INITIAL_COUNT = 1; // Initial number of reviews to show
-  const LOAD_MORE_COUNT = 1; // Number of reviews to load each time
+  const INITIAL_COUNT = 3; // Initial number of reviews to show
+  const LOAD_MORE_COUNT = 3; // Number of reviews to load each time
 
   const [visibleCount, setVisibleCount] = useState(INITIAL_COUNT);
 
@@ -43,22 +43,25 @@ export default function ReviewList({ reviews }) {
                 ))}
               </div>
 
-              <div className="flex items-center gap-1 text-green-600">
-                <CheckCircle2 size={14} />
-                <span className="text-xs font-medium">Verified Registered</span>
-              </div>
+              {/* Only reviews written by a registered customer account carry the badge */}
+              {review?.user?.name && !review?.is_demo ? (
+                <div className="flex items-center gap-1 text-green-600">
+                  <CheckCircle2 size={14} />
+                  <span className="text-xs font-medium">Verified Registered</span>
+                </div>
+              ) : null}
             </div>
 
             {/* Review Title & Body */}
             <h4 className="font-semibold text-gray-900 mb-2">{review?.title}</h4>
             <p className="text-gray-700 text-sm leading-relaxed mb-4">
-              {review?.review.slice(0,100)}
+              {review?.review}
             </p>
 
             {/* Footer: User + Date */}
             <div className="flex items-center justify-between text-xs text-gray-500">
               <div>
-                <span className="font-medium">{review?.user?.name}</span> •{" "}
+                <span className="font-medium">{review?.reviewer_name || review?.user?.name || "Customer"}</span> •{" "}
                 {new Date(review?.created_at).toLocaleDateString(undefined, {
                   year: "numeric",
                   month: "short",

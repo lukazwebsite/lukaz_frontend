@@ -1,5 +1,6 @@
 "use client"
 import { formatDate } from "@/utils/formatDate"
+import { CourierInfo, OrderStatusBadge } from "./OrderStatusBadge"
 import Link from "next/link"
 import { useState } from "react"
 
@@ -8,20 +9,9 @@ import { useState } from "react"
 export default function OrdersTable({title,orderList}) {
 //  console.log("order list",orderList)
 
-  const getStatusColor = (status) => {
-    switch (status) {
-      case "Delivered":
-        return "bg-green-100 text-green-700"
-      case "Shipped":
-        return "bg-blue-100 text-blue-700"
-      case "Pending":
-        return "bg-yellow-100 text-yellow-700"
-      case "Cancelled":
-        return "bg-red-100 text-red-700"
-      default:
-        return ""
-    }
-  }
+  // Payment column colour: unpaid orders are yellow, anything else green.
+  const getPaymentColor = (paymentStatus) =>
+    paymentStatus === "Due" ? "bg-yellow-100 text-yellow-700" : "bg-green-100 text-green-700"
 
   return (
     <div className="">
@@ -34,6 +24,7 @@ export default function OrdersTable({title,orderList}) {
               {/* <th className="px-4 py-3 text-left">Total Item</th> */}
               
               <th className="px-4 py-3 text-center">Qty</th>
+              <th className="px-4 py-3 text-center">Order Status</th>
               <th className="px-4 py-3 text-center">Payment Status</th>
               <th className="px-4 py-3 text-right">Total</th>
               <th className="px-4 py-3 text-left">Date</th>
@@ -43,13 +34,19 @@ export default function OrdersTable({title,orderList}) {
           <tbody>
             {orderList?.map((order) => (
               <tr key={order.id} className="border-t border-gray-200 text-gray-800">
-                <td className="px-4 py-3">{order?.order_no}</td>
+                <td className="px-4 py-3">
+                  {order?.order_no}
+                  <CourierInfo courier={order?.courier} className="mt-1 font-normal" />
+                </td>
                 {/* <td className="px-4 py-3">-</td> */}
                 <td className="px-4 py-3 text-center">{order?.quantity}</td>
                 <td className="px-4 py-3 text-center">
+                  <OrderStatusBadge name={order?.status_name} />
+                </td>
+                <td className="px-4 py-3 text-center">
                   <span
-                    className={`px-2 py-1 rounded-full text-xs font-medium ${getStatusColor(
-                      order?.status
+                    className={`px-2 py-1 rounded-full text-xs font-medium ${getPaymentColor(
+                      order?.payment_status
                     )}`}
                   >
                     {order.payment_status}

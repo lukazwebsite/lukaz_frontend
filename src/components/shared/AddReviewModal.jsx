@@ -5,7 +5,7 @@ import { motion, AnimatePresence } from "framer-motion"
 import axiosInstance from "@/utils/axiosInstance"
 import toast from 'react-hot-toast';
 
-export const AddReviewModal = ({ isOpen, onClose, onSubmit }) => {
+export const AddReviewModal = ({ isOpen, onClose, onSubmit, productId }) => {
   const [formData, setFormData] = useState({
     rating: 0,
     title: "",
@@ -51,33 +51,32 @@ export const AddReviewModal = ({ isOpen, onClose, onSubmit }) => {
   const handleSubmit = async (e) => {
     e.preventDefault()
     if (!validateForm()) return
-    onClose()
 
-    
     try {
       setIsSubmitting(true)
+      // The review belongs to the product being viewed; the server knows who is logged in.
       const payload={
-        product_id:1,
+        product_id:productId,
         rating:formData?.rating,
         title:formData?.title,
         review:formData?.review,
-        user_id:1
       }
 
-      // console.log("review submiting payload", payload);
+      await axiosInstance.post("/review", payload)
 
-      const res= await axiosInstance.post("/review", 
-      payload,
-      )
-
-      
-      toast.success(`Review Added successfully`);
+      toast.success("Thank you! Your review will appear after our team approves it.")
       onSubmit()
       setFormData({ rating: 0, title: "", review: ""  })
       onClose()
-      
+
     } catch (error) {
       console.error("Error submitting review:", error)
+      const status = error?.response?.status
+      toast.error(
+        status === 401
+          ? "Please log in to write a review."
+          : error?.response?.data?.message || "Could not send your review. Please try again."
+      )
     } finally {
       setIsSubmitting(false)
     }

@@ -41,7 +41,8 @@ export default function CartSideBar() {
   const totalPrice = cart.reduce((sum, item) => {
     const price = item?.productData?.product?.current_price
     const qty = Number(item?.quantity) || 2;
-    return sum + price * qty;
+    const addons = (item?.addons || []).reduce((s, a) => s + Number(a?.price || 0) * qty, 0);
+    return sum + price * qty + addons;
   }, 0);
 
   return (
@@ -98,6 +99,11 @@ export default function CartSideBar() {
                         <p className="text-[12px] text-gray-500 mt-0.5">
                           ৳ {item?.productData?.product?.current_price} × {item?.quantity}
                         </p>
+                        {item?.addons?.length > 0 && (
+                          <p className="text-[12px] text-[#3A9E75]">
+                            {item.addons.map((a) => `+ ${a.name} ×${item.quantity}`).join(", ")}
+                          </p>
+                        )}
                         <div className='flex gap-4 items-center '>
                           <p className="text-sm font-semibold text-[#3A9E75]">
                             ৳ {item?.productData?.product?.current_price * item.quantity}

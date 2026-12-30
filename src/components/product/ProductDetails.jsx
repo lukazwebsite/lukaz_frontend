@@ -11,6 +11,8 @@ import { AddReviewModal } from "@/components/shared/AddReviewModal"
 import Container from "@/components/shared/Container"
 import { Loader2, Minus, Plus, Slice } from "lucide-react"
 import SizeGuide from "@/components/product/SizeGuide"
+import SizeChartModal from "@/components/product/SizeChartModal"
+import ProductAddons from "@/components/product/ProductAddons"
 import { CartContext } from "@/context/CartContext"
 import toast from "react-hot-toast"
 import Reviews from "@/components/product/Reviews"
@@ -31,6 +33,9 @@ import { hasDiscount } from "@/utils/hasDiscount";
 
 
 
+
+// Stands for the product video inside the list of gallery pictures.
+const VIDEO_KEY = "__video__"
 
 export default function ProductDetails({ product }) {
     //   const { slug } = useParams();
@@ -53,6 +58,12 @@ export default function ProductDetails({ product }) {
     const [zoomStyle, setZoomStyle] = useState({ transform: "scale(1)", transformOrigin: "center center" })
     const [isZooming, setIsZooming] = useState(false)
     const [currentImageIndex, setCurrentImageIndex] = useState(0)
+    const [selectedAddonIds, setSelectedAddonIds] = useState([])
+    const [isChartOpen, setIsChartOpen] = useState(false)
+
+    // Uploaded product video (Media page in the admin), shown after the gallery pictures.
+    const videoName = product?.product?.video || null
+    const withVideo = (pictures) => (videoName ? [...pictures, VIDEO_KEY] : pictures)
 
 
 
@@ -68,8 +79,9 @@ export default function ProductDetails({ product }) {
         if (product?.color_galleries) {
             galleriesArray = JSON?.parse(product?.color_galleries)
         }
-        setSelectedColourGalleries([product?.color_thumbnails, ...galleriesArray])
+        setSelectedColourGalleries(withVideo([product?.color_thumbnails, ...galleriesArray]))
         setCurrentImageIndex(0)
+        setSelectedAddonIds([])
         // const calculate_total_stock = product?.additionals.reduce((total, item) => total + (item.stocks_sum_stock), 0)
         const calculate_total_stock = product?.additionals?.reduce(
             (total, item) => total + Math.max(0, item.stocks_sum_stock ?? 0),
@@ -116,7 +128,7 @@ export default function ProductDetails({ product }) {
     const handleColorSelect = (item) => {
         const galleriesArray = item?.color_galleries ? JSON.parse(item.color_galleries) : []
         // setSelectedColourGalleries(galleriesArray)
-        setSelectedColourGalleries([item?.color_thumbnails, ...galleriesArray])
+        setSelectedColourGalleries(withVideo([item?.color_thumbnails, ...galleriesArray]))
         setSelectedColor(item?.color)
         setSelectedColourSlug(item?.slug)
         setMainImage(item?.color_thumbnails)
@@ -152,9 +164,20 @@ export default function ProductDetails({ product }) {
         return false;
     }
 
+    const toggleAddon = (id) => {
+        setSelectedAddonIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]))
+    }
+
+    // Ticked add-ons as cart lines: one for each product bought.
+    const chosenAddons = () =>
+        (product?.addons || [])
+            .filter((a) => selectedAddonIds.includes(a.id))
+            .map((a) => ({ id: a.id, name: a.name, price: a.price, image: a.image, quantity }))
+
     const handleAddToCart = () => {
 
         const payload = {
+            addons: chosenAddons(),
             productData: product,
             quantity,
             selectedSize,
@@ -192,6 +215,7 @@ export default function ProductDetails({ product }) {
     // for buy now button
     const handleBuyNow = () => {
         const payload = {
+            addons: chosenAddons(),
             productData: product,
             quantity,
             selectedSize,
@@ -244,7 +268,7 @@ export default function ProductDetails({ product }) {
             selectedSize,
             selectedColor,
             selectedColourSlug,
-            selectedItemImage: mainImage,
+            selectedItemImage: mainImage === VIDEO_KEY ? product?.color_thumbnails : mainImage,
         }
 
 
@@ -359,16 +383,30 @@ export default function ProductDetails({ product }) {
                 <div className="space-y-2">
                     <div
                         className="aspect-square rounded-lg overflow-hidden relative group"
-                        style={{ cursor: isZooming ? "crosshair" : "zoom-in" }}
-                        onMouseMove={handleImageMouseMove}
-                        onMouseLeave={handleImageMouseLeave}
+                        style={{ cursor: mainImage === VIDEO_KEY ? "default" : isZooming ? "crosshair" : "zoom-in" }}
+                        onMouseMove={mainImage === VIDEO_KEY ? undefined : handleImageMouseMove}
+                        onMouseLeave={mainImage === VIDEO_KEY ? undefined : handleImageMouseLeave}
                     >
-                        <img
-                            src={getImageUrl("products", mainImage)}
-                            alt={`${product?.product?.name} `}
-                            className="w-full h-full object-cover transition-transform duration-100 ease-out will-change-transform"
-                            style={zoomStyle}
-                        />
+                        {mainImage === VIDEO_KEY ? (
+                            <video
+                                key={videoName}
+                                src={getImageUrl("product-videos", videoName)}
+                                className="w-full h-full object-contain bg-black"
+                                controls
+                                autoPlay
+                                muted
+                                loop
+                                playsInline
+                                preload="metadata"
+                            />
+                        ) : (
+                            <img
+                                src={getImageUrl("products", mainImage)}
+                                alt={`${product?.product?.name} `}
+                                className="w-full h-full object-cover transition-transform duration-100 ease-out will-change-transform"
+                                style={zoomStyle}
+                            />
+                        )}
 
                         {/* Prev Button */}
                         {selectedColourGalleries?.length > 1 && (
@@ -429,12 +467,29 @@ export default function ProductDetails({ product }) {
                                             : "  "
 
                                             }`}>
-                                        <img
-                                            src={getImageUrl("products", item)}
+                                        {item === VIDEO_KEY ? (
+                                            <div className="relative w-full h-full bg-black border-2 border-[#3A9E75] rounded-lg overflow-hidden">
+                                                <video
+                                                    src={`${getImageUrl("product-videos", videoName)}#t=0.5`}
+                                                    className="w-full h-full object-cover opacity-80"
+                                                    muted
+                                                    playsInline
+                                                    preload="metadata"
+                                                />
+                                                <span className="absolute inset-0 flex items-center justify-center">
+                                                    <span className="w-8 h-8 rounded-full bg-white/90 flex items-center justify-center">
+                                                        <svg className="w-4 h-4 text-[#3A9E75] ml-0.5" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z" /></svg>
+                                                    </span>
+                                                </span>
+                                            </div>
+                                        ) : (
+                                            <img
+                                                src={getImageUrl("products", item)}
 
-                                            alt={`Thumbnail ${index + 1}`}
-                                            className="w-full h-full object-cover border-2 border-[#3A9E75] rounded-lg"
-                                        />
+                                                alt={`Thumbnail ${index + 1}`}
+                                                className="w-full h-full object-cover border-2 border-[#3A9E75] rounded-lg"
+                                            />
+                                        )}
                                     </div>
                                 </SwiperSlide>
                             ))}
@@ -454,7 +509,7 @@ export default function ProductDetails({ product }) {
                                         {[...Array(5)].map((_, i) => (
 
 
-                                            <StarIcon key={i} filled={i < Math.floor(4.5)} />
+                                            <StarIcon key={i} filled={i < Math.floor(product?.review_avg_rating)} />
 
                                         ))}
                                     </div>
@@ -541,12 +596,15 @@ export default function ProductDetails({ product }) {
 
                         <div className="flex items-center justify-between mb-2">
                             <h3 className="text-sm font-medium text-gray-900">SELECT SIZE</h3>
-                            {/* <button
-                onClick={() => setIsSizeModalOpen(true)}
-                className="text-sm text-gray-900 underline hover:text-gray-700"
-              >
-                Size Chart
-              </button> */}
+                            {product?.size_chart ? (
+                                <button
+                                    type="button"
+                                    onClick={() => setIsChartOpen(true)}
+                                    className="text-sm text-gray-900 underline hover:text-gray-700 cursor-pointer"
+                                >
+                                    Size Chart
+                                </button>
+                            ) : null}
                         </div>
 
                         {/* Size Options */}
@@ -573,6 +631,14 @@ export default function ProductDetails({ product }) {
                             Other sizes? Pre-order via WhatsApp or Messenger!
                         </p>
                     </div>
+
+                    {/* Add-ons (socks, cleaner...) for the categories the admin chose */}
+                    <ProductAddons
+                        addons={product?.addons}
+                        selectedIds={selectedAddonIds}
+                        onToggle={toggleAddon}
+                        quantity={quantity}
+                    />
 
                     {/* Quantity  and Stock Status*/}
                     <div>
@@ -684,7 +750,7 @@ export default function ProductDetails({ product }) {
 
             {/* Reviews Section */}
             <div className="mb-16">
-                <Reviews reviews={product?.review} />
+                <Reviews reviews={product?.review} productId={product?.product_id} />
             </div>
 
 
@@ -692,6 +758,11 @@ export default function ProductDetails({ product }) {
 
 
             {/* Size Selection Modal */}
+            <SizeChartModal
+                isOpen={isChartOpen}
+                onClose={() => setIsChartOpen(false)}
+                chart={product?.size_chart}
+            />
             <SizeGuide
                 isOpen={isSizeModalOpen}
                 onClose={() => setIsSizeModalOpen(false)}
